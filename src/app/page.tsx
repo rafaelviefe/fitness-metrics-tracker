@@ -8,6 +8,7 @@ import { WeightRecordCard } from '@/features/weight/components/WeightRecordCard'
 import { AddWeightForm } from '@/features/weight/components/AddWeightForm';
 import { EditWeightForm } from '@/features/weight/components/EditWeightForm';
 import { WeightStatisticsCard } from '@/features/weight/components/WeightStatisticsCard';
+import { WeightChartCard } from '@/features/weight/components/WeightChartCard';
 import { Button } from '@/components/ui/Button';
 import { WeightStatistics, refreshWeightStatistics } from '@/features/weight/utils/weight-utils';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -17,32 +18,31 @@ const UNIT_PREFERENCE_KEY = 'unitPreference';
 const DISPLAY_TIME_PREFERENCE_KEY = 'displayTimePreference';
 const SORT_ORDER_PREFERENCE_KEY = 'sortOrderPreference';
 const SHOW_ADD_FORM_PREFERENCE_KEY = 'showAddFormPreference';
-const SHOW_TARGET_FORM_PREFERENCE_KEY = 'showTargetFormPreference'; // NEW CONSTANT
+const SHOW_TARGET_FORM_PREFERENCE_KEY = 'showTargetFormPreference';
 
 type SortOrder = 'date_desc' | 'date_asc' | 'weight_desc' | 'weight_asc';
 
 export default function Home() {
-  // Centralize LocalStorageAdapter instantiation using useMemo
   const localStorageAdapter = useMemo(() => {
     if (typeof window !== 'undefined') {
       return new LocalStorageAdapter();
     }
-    return null; // On server, return null for localStorage adapter
-  }, []); // No dependencies, so it's initialized once per component instance
+    return null;
+  }, []);
 
   const [weightRecords, setWeightRecords] = useState<WeightRecord[]>([]);
   const [editingRecordId, setEditingRecordId] = useState<string | null>(null);
   const [addFormSubmissionError, setAddFormSubmissionError] = useState<string | null>(null);
 
   const [displayUnit, setDisplayUnit] = useState<'kg' | 'lbs'>(() => {
-    if (localStorageAdapter) { // Use the memoized instance
+    if (localStorageAdapter) {
       const storedUnit = localStorageAdapter.getItem<'kg' | 'lbs'>(UNIT_PREFERENCE_KEY);
       return storedUnit || 'kg';
     }
     return 'kg';
   });
   const [displayTime, setDisplayTime] = useState<boolean>(() => {
-    if (localStorageAdapter) { // Use the memoized instance
+    if (localStorageAdapter) {
       const storedDisplayTime = localStorageAdapter.getItem<string>(DISPLAY_TIME_PREFERENCE_KEY);
       return storedDisplayTime === 'true';
     }
@@ -57,37 +57,32 @@ export default function Home() {
   });
 
   const [sortOrder, setSortOrder] = useState<SortOrder>(() => {
-    if (localStorageAdapter) { // Use the memoized instance
+    if (localStorageAdapter) {
       const storedSortOrder = localStorageAdapter.getItem<SortOrder>(SORT_ORDER_PREFERENCE_KEY);
       const validSortOrders: SortOrder[] = ['date_desc', 'date_asc', 'weight_desc', 'weight_asc'];
       if (storedSortOrder && validSortOrders.includes(storedSortOrder)) {
         return storedSortOrder;
       }
     }
-    return 'date_desc'; // Default sort order
+    return 'date_desc';
   });
 
-  // State for AddWeightForm visibility
   const [showAddForm, setShowAddForm] = useState<boolean>(() => {
     if (localStorageAdapter) {
       const storedShowAddForm = localStorageAdapter.getItem<string>(SHOW_ADD_FORM_PREFERENCE_KEY);
-      // Default to true if no preference is stored, so the form is visible by default
       return storedShowAddForm === 'false' ? false : true;
     }
-    return true; // Default to true on server or if adapter not available
+    return true;
   });
 
-  // NEW: State for WeightTargetForm visibility
   const [showTargetForm, setShowTargetForm] = useState<boolean>(() => {
     if (localStorageAdapter) {
       const storedShowTargetForm = localStorageAdapter.getItem<string>(SHOW_TARGET_FORM_PREFERENCE_KEY);
-      // Default to false if no preference is stored, so the form is hidden by default
       return storedShowTargetForm === 'true';
     }
-    return false; // Default to false on server or if adapter not available
+    return false;
   });
 
-  // Add targetWeight state, initialized to null, and will be set in useEffect
   const [targetWeight, setTargetWeight] = useState<number | null>(null);
 
   const weightRepositoryRef = useRef<WeightRepository | null>(null);
@@ -100,7 +95,6 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    // Initialize WeightRepository only once, when localStorageAdapter is available.
     if (!weightRepositoryRef.current && localStorageAdapter) {
       weightRepositoryRef.current = new WeightRepository(localStorageAdapter);
       const repository = weightRepositoryRef.current;
@@ -110,7 +104,6 @@ export default function Home() {
 
       updateAllStatistics();
 
-      // Initialize targetWeight from repository
       const initialTargetWeight = repository.getTargetWeight();
       setTargetWeight(initialTargetWeight);
     }
@@ -128,28 +121,24 @@ export default function Home() {
     }
   }, [displayTime, localStorageAdapter]);
 
-  // Persist sortOrder to local storage whenever it changes
   useEffect(() => {
     if (localStorageAdapter) {
       localStorageAdapter.setItem(SORT_ORDER_PREFERENCE_KEY, sortOrder);
     }
   }, [sortOrder, localStorageAdapter]);
 
-  // Persist showAddForm to local storage whenever it changes
   useEffect(() => {
     if (localStorageAdapter) {
       localStorageAdapter.setItem(SHOW_ADD_FORM_PREFERENCE_KEY, showAddForm.toString());
     }
   }, [showAddForm, localStorageAdapter]);
 
-  // NEW: Persist showTargetForm to local storage whenever it changes
   useEffect(() => {
     if (localStorageAdapter) {
       localStorageAdapter.setItem(SHOW_TARGET_FORM_PREFERENCE_KEY, showTargetForm.toString());
     }
   }, [showTargetForm, localStorageAdapter]);
 
-  // Implement a useEffect to persist targetWeight using weightRepositoryRef.current.setTargetWeight()
   useEffect(() => {
     if (weightRepositoryRef.current) {
       weightRepositoryRef.current.setTargetWeight(targetWeight);
@@ -157,7 +146,6 @@ export default function Home() {
   }, [targetWeight]);
 
   const handleAddWeight = (weight: number, date: string) => {
-    console.log('Weight to add:', weight, 'Date:', date);
     setAddFormSubmissionError(null);
     if (weightRepositoryRef.current) {
       const repository = weightRepositoryRef.current;
@@ -166,13 +154,11 @@ export default function Home() {
         setWeightRecords((prevRecords) => [...prevRecords, newRecord]);
         updateAllStatistics();
       } else {
-        console.error('Failed to add weight record due to a storage error.');
         setAddFormSubmissionError('Failed to add weight record. Please try again.');
       }
     }
   };
 
-  // Callback for successful form submission that clears the error state
   const handleAddFormSuccess = useCallback(() => {
     setAddFormSubmissionError(null);
   }, []);
@@ -233,22 +219,20 @@ export default function Home() {
     }
   };
 
-  // NEW: Handler for saving target weight
   const handleSaveTargetWeight = useCallback((weight: number | null) => {
     if (weightRepositoryRef.current) {
       const success = weightRepositoryRef.current.setTargetWeight(weight);
       if (success) {
         setTargetWeight(weight);
-        setShowTargetForm(false); // Hide form after successful save
+        setShowTargetForm(false);
       } else {
         console.error('Failed to save target weight due to storage error.');
       }
     }
   }, []);
 
-  // NEW: Handler for canceling target weight edit
   const handleCancelTargetWeight = useCallback(() => {
-    setShowTargetForm(false); // Hide form without saving
+    setShowTargetForm(false);
   }, []);
 
   const sortedWeightRecords = useMemo(() => {
@@ -298,21 +282,19 @@ export default function Home() {
       </p>
 
       <section className="mt-8 max-w-md w-full">
-        <div className="flex justify-end mb-4 gap-2"> {/* Added gap-2 for spacing */}
+        <div className="flex justify-end mb-4 gap-2">
           <Button onClick={() => {
-            if (showAddForm) { // If the form is currently visible and about to be hidden
+            if (showAddForm) {
               setAddFormSubmissionError(null);
             }
             setShowAddForm(!showAddForm);
           }} variant="outline" size="sm" aria-expanded={showAddForm} aria-controls="add-weight-form">
             {showAddForm ? 'Hide Add Form' : 'Show Add Form'}
           </Button>
-          {/* NEW: Button to toggle WeightTargetForm visibility */}
           <Button onClick={() => setShowTargetForm(!showTargetForm)} variant="outline" size="sm" aria-expanded={showTargetForm} aria-controls="target-weight-form">
             {showTargetForm ? 'Hide Target Form' : 'Set Target Weight'}
           </Button>
         </div>
-        {/* Conditionally render AddWeightForm based on showAddForm state */}
         {showAddForm && (
           <AddWeightForm
             className="mb-6"
@@ -324,7 +306,6 @@ export default function Home() {
           />
         )}
 
-        {/* NEW: Conditionally render WeightTargetForm based on showTargetForm state */}
         {showTargetForm && (
           <WeightTargetForm
             className="mb-6"
@@ -353,10 +334,17 @@ export default function Home() {
           />
         </div>
 
+        <div className="mb-6">
+          <WeightChartCard
+            records={weightRecords}
+            label="Weight Progress"
+            unitPreference={displayUnit}
+          />
+        </div>
+
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-2xl font-semibold text-[var(--foreground)]">Your Weight Records</h2>
           <div className="flex items-center gap-4">
-            {/* Unit Preference Toggle Group */}
             <span id="unit-preference-label" className="text-sm font-medium text-neutral-700 dark:text-neutral-300">Unit:</span>
             <ToggleGroup
               type="single"
@@ -368,7 +356,6 @@ export default function Home() {
               <ToggleGroupItem value="lbs">lbs</ToggleGroupItem>
             </ToggleGroup>
 
-            {/* Display Time Preference Toggle Group */}
             <span id="display-time-label" className="text-sm font-medium text-neutral-700 dark:text-neutral-300">Display:</span>
             <ToggleGroup
               type="single"
@@ -385,7 +372,6 @@ export default function Home() {
           </Button>
         </div>
 
-        {/* New controls for sorting */}
         <div className="flex flex-wrap gap-2 mb-4">
           <span id="sort-order-label" className="text-sm font-medium text-neutral-700 dark:text-neutral-300">Sort by:</span>
           <ToggleGroup
