@@ -1,7 +1,8 @@
 # Project Roadmap
 
-[x] ID: 001: Create a feature unit test file for weight chart formatting utilities in src/features/weight/utils/chart-utils.test.ts
-[x] ID: 002: Implement weight chart data transformation helper functions in src/features/weight/utils/chart-utils.ts
-[x] ID: 003: Create a UI component test file for the weight progress chart in src/features/weight/components/WeightChartCard.test.tsx
-[x] ID: 004: Implement the WeightChartCard component utilizing chart utilities and UI primitives in src/features/weight/components/WeightChartCard.tsx
-[x] ID: 005: Integrate WeightChartCard into the main page view in src/app/page.tsx with appropriate statistics data wiring
+[ ] ID: 006: Add unit test in weight.repository.test.ts for updateWeightRecord handling storage persistence failure or return values
+[ ] ID: 007: Add unit test in weight.repository.test.ts for clearAllWeightRecords handling underlying storage errors or persistence state
+[ ] ID: 008: Add unit test in chart-utils.test.ts for formatWeightDataForChart sorting records correctly when dates are identical
+[ ] ID: 009: Add unit test in EditWeightForm.test.tsx for disabling save button or handling submission when form is pristine/invalid
+[ ] ID: 010: Add unit test in page.test.tsx for verifying clearing all records resets statistics and local records state correctly
+[ ] ID: 011: Add unit test in local-storage.adapter.test.ts for handling unsupported storage types or environment edge cases during construction
