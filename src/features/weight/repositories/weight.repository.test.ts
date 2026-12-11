@@ -122,7 +122,7 @@ describe('WeightRepository', () => {
   it('should update an existing weight record',
     () => {
       const record1 = weightRepository.addWeightRecord(70, '2023-01-01T10:00:00.000Z');
-      const updatedRecord = { ...record1, weight: 70.5 };
+      const updatedRecord = { ...record1!, weight: 70.5 };
       const result = weightRepository.updateWeightRecord(updatedRecord);
 
       expect(result).toEqual(updatedRecord);
@@ -130,6 +130,21 @@ describe('WeightRepository', () => {
       expect(storageService.setItem).toHaveBeenCalledWith('weightRecords', [updatedRecord]);
       expect(weightRepository.getWeightRecords()).toEqual([updatedRecord]);
     });
+
+  it('should return null and not update the record if storageService.setItem fails during update', () => {
+    const record1 = weightRepository.addWeightRecord(70, '2023-01-01T10:00:00.000Z');
+    const updatedRecord = { ...record1!, weight: 80 };
+
+    // Make the next setItem call return false (for update)
+    (storageService.setItem as vi.Mock).mockReturnValueOnce(false);
+
+    const result = weightRepository.updateWeightRecord(updatedRecord);
+
+    expect(result).toBeNull();
+    expect(consoleErrorSpy.mock.calls.some(call => call[0].includes('Failed to update record'))).toBe(true);
+    // Should remain with original record data
+    expect(weightRepository.getWeightRecords()).toEqual([record1]);
+  });
 
   it('should return null and log a warning if trying to update a non-existent record', () => {
     const nonExistentRecord: WeightRecord = { id: 'non-existent', date: '2023-01-01T10:00:00.000Z', weight: 80 };

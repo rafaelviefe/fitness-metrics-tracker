@@ -1,6 +1,6 @@
 # Project Roadmap
 
-[ ] ID: 006: Add unit test in weight.repository.test.ts for updateWeightRecord handling storage persistence failure or return values
+[x] ID: 006: Add unit test in weight.repository.test.ts for updateWeightRecord handling storage persistence failure or return values
 [ ] ID: 007: Add unit test in weight.repository.test.ts for clearAllWeightRecords handling underlying storage errors or persistence state
 [ ] ID: 008: Add unit test in chart-utils.test.ts for formatWeightDataForChart sorting records correctly when dates are identical
 [ ] ID: 009: Add unit test in EditWeightForm.test.tsx for disabling save button or handling submission when form is pristine/invalid

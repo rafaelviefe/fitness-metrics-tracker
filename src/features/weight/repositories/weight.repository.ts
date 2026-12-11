@@ -2,7 +2,7 @@ import { StorageService } from '@/core/storage/storage.service';
 import { WeightRecord } from '../types';
 
 const WEIGHT_STORAGE_KEY = 'weightRecords';
-const TARGET_WEIGHT_KEY = 'targetWeight'; // NEW constant for target weight
+const TARGET_WEIGHT_KEY = 'targetWeight';
 
 export class WeightRepository {
   constructor(private readonly storageService: StorageService) {}
@@ -14,12 +14,9 @@ export class WeightRepository {
   getWeightRecords(): WeightRecord[] {
     try {
       const records = this.storageService.getItem<WeightRecord[]>(WEIGHT_STORAGE_KEY);
-      // Ensure that if localStorage returns null (e.g., no item) or corrupted data (parsed to non-array),
-      // we default to an empty array to prevent app crashes and ensure graceful failure.
       if (!Array.isArray(records)) {
         return [];
       }
-      // Basic validation for structure
       return records.filter(record =>
         record && typeof record.id === 'string' &&
         typeof record.date === 'string' &&
@@ -38,7 +35,7 @@ export class WeightRepository {
    * @param date The date string for the record (defaults to current ISO string if not provided).
    * @returns The newly created WeightRecord including its ID, or null if storage failed.
    */
-  addWeightRecord(weight: number, date?: string): WeightRecord | null { // Changed return type
+  addWeightRecord(weight: number, date?: string): WeightRecord | null {
     const records = this.getWeightRecords();
     const newRecord: WeightRecord = {
       id: crypto.randomUUID(),
@@ -51,8 +48,8 @@ export class WeightRepository {
     
     if (!isStored) {
       console.error(`WeightRepository: Failed to store new record with ID ${newRecord.id}. Storage operation returned false.`);
-      records.pop(); // Remove the newly added record from the in-memory array
-      return null; // Indicate failure
+      records.pop();
+      return null;
     }
 
     return newRecord;
@@ -61,19 +58,28 @@ export class WeightRepository {
   /**
    * Updates an existing weight record in storage.
    * @param updatedRecord The record with updated values. Must include a valid ID.
-   * @returns The updated WeightRecord if found and updated, otherwise null.
+   * @returns The updated WeightRecord if found and updated successfully, otherwise null.
    */
   updateWeightRecord(updatedRecord: WeightRecord): WeightRecord | null {
-    let records = this.getWeightRecords();
+    const records = this.getWeightRecords();
     const index = records.findIndex(r => r.id === updatedRecord.id);
 
-    if (index > -1) {
-      records[index] = { ...records[index], ...updatedRecord }; // Merge to allow partial updates if needed
-      this.storageService.setItem(WEIGHT_STORAGE_KEY, records);
-      return records[index];
+    if (index === -1) {
+      console.warn(`WeightRepository: Record with ID ${updatedRecord.id} not found for update.`);
+      return null;
     }
-    console.warn(`WeightRepository: Record with ID ${updatedRecord.id} not found for update.`);
-    return null;
+
+    const previousRecord = records[index];
+    records[index] = { ...previousRecord, ...updatedRecord };
+    
+    const isStored = this.storageService.setItem(WEIGHT_STORAGE_KEY, records);
+    
+    if (!isStored) {
+      console.error(`WeightRepository: Failed to update record with ID ${updatedRecord.id}. Storage operation returned false.`);
+      return null;
+    }
+
+    return records[index];
   }
 
   /**
@@ -104,18 +110,13 @@ export class WeightRepository {
       return null;
     }
 
-    // Sort records by date in descending order to find the latest.
-    // If dates are equal, sort by ID in descending order to ensure a stable tie-break
-    // (e.g., in case of mocked sequential IDs, a higher ID implies later addition).
     const sortedRecords = [...records].sort((a, b) => {
       const dateA = new Date(a.date);
       const dateB = new Date(b.date);
-      const dateComparison = dateB.getTime() - dateA.getTime(); // Descending date
+      const dateComparison = dateB.getTime() - dateA.getTime();
 
       if (dateComparison === 0) {
-        // If dates are identical, use ID as a tie-breaker.
-        // Assuming IDs like 'id-1', 'id-2', 'id-3' where a higher number indicates a later record.
-        return b.id.localeCompare(a.id); // Descending ID sort
+        return b.id.localeCompare(a.id);
       }
       return dateComparison;
     });
@@ -144,7 +145,6 @@ export class WeightRepository {
       if (dateA.getTime() < dateB.getTime()) {
         oldestRecord = record;
       } else if (dateA.getTime() === dateB.getTime()) {
-        // If dates are equal, use ID as a tie-breaker. Choose the record with the lexicographically smallest ID.
         if (record.id.localeCompare(oldestRecord.id) < 0) {
           oldestRecord = record;
         }
@@ -171,7 +171,6 @@ export class WeightRepository {
       if (highestRecord === null || record.weight > highestRecord.weight) {
         highestRecord = record;
       } else if (record.weight === highestRecord.weight) {
-        // If weights are equal, choose the older record
         const dateA = new Date(record.date);
         const dateB = new Date(highestRecord.date);
         if (dateA.getTime() < dateB.getTime()) {
@@ -200,7 +199,6 @@ export class WeightRepository {
       if (lowestRecord === null || record.weight < lowestRecord.weight) {
         lowestRecord = record;
       } else if (record.weight === lowestRecord.weight) {
-        // If weights are equal, choose the older record
         const dateA = new Date(record.date);
         const dateB = new Date(lowestRecord.date);
         if (dateA.getTime() < dateB.getTime()) {
@@ -237,17 +235,13 @@ export class WeightRepository {
    * Saves the user's target weight to storage.
    * If `weight` is `null`, the target weight is removed from storage.
    * @param weight The target weight as a number (in kg) or null to remove it.
-   * @returns `true` if the operation was successful, `false` otherwise (only applicable for setting a number, as removing is considered successful if no internal storage errors occur).
+   * @returns `true` if the operation was successful, `false` otherwise.
    */
   setTargetWeight(weight: number | null): boolean {
     if (weight === null) {
-      // If weight is null, remove the target weight from storage
       this.storageService.removeItem(TARGET_WEIGHT_KEY);
-      // As removeItem is void and the adapter handles errors internally,
-      // we assume success here from the repository's perspective.
       return true;
     } else {
-      // If weight is a number, set it in storage
       return this.storageService.setItem(TARGET_WEIGHT_KEY, weight);
     }
   }
@@ -264,7 +258,6 @@ export class WeightRepository {
       return null;
     }
 
-    // Additional validation: ensure it's a number after retrieval from storage
     if (typeof targetWeight === 'number') {
       return targetWeight;
     } else {
