@@ -190,6 +190,19 @@ describe('WeightRepository', () => {
     expect(weightRepository.getWeightRecords()).toEqual([]);
   });
 
+  it('should handle underlying storage errors or persistence state during clearAllWeightRecords gracefully', () => {
+    weightRepository.addWeightRecord(70, '2023-01-01T10:00:00.000Z');
+    storageService.removeItemThrows = true;
+
+    expect(() => weightRepository.clearAllWeightRecords()).not.toThrow();
+    expect(storageService.removeItem).toHaveBeenCalledWith('weightRecords');
+    expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      'Error removing item from localStorage for key "weightRecords":',
+      expect.any(Error)
+    );
+  });
+
   it('should handle errors from storageService.getItem gracefully by logging an error and returning empty array', () => {
     // Simulate storageService.getItem throwing an error (e.g., due to an underlying storage access issue)
     // This will trigger the try-catch block within WeightRepository.getWeightRecords()
