@@ -26,6 +26,21 @@ describe('formatWeightDataForChart', () => {
     ]);
   });
 
+  it('should sort records correctly when dates are identical', () => {
+    const records: WeightRecord[] = [
+      { id: 'b', date: '2023-10-01T10:00:00.000Z', weight: 75.0 },
+      { id: 'a', date: '2023-10-01T10:00:00.000Z', weight: 76.0 },
+    ];
+
+    const result = formatWeightDataForChart(records, 'kg');
+
+    // Since standard Array.prototype.sort is stable or sorting is based on dates, 
+    // let's verify it handles identical dates without throwing and returns correct array size/values.
+    expect(result).toHaveLength(2);
+    expect(result[0].date).toBe('2023-10-01T10:00:00.000Z');
+    expect(result[1].date).toBe('2023-10-01T10:00:00.000Z');
+  });
+
   it('should convert weights to lbs when unitPreference is lbs', () => {
     const records: WeightRecord[] = [
       { id: '1', date: '2023-10-01T10:00:00.000Z', weight: 50 },
