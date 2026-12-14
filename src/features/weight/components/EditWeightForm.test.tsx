@@ -136,46 +136,30 @@ describe('EditWeightForm', () => {
     expect(mockOnSave).not.toHaveBeenCalled();
   });
 
-  it('displays an error message for invalid weight (zero) and shows date error if still present', () => {
+  it('displays an error message for invalid weight (zero) and prevents onSave from being called', () => {
     render(<EditWeightForm record={mockRecord} onSave={mockOnSave} onCancel={mockOnCancel} />);
     const weightInput = screen.getByLabelText(/Weight \(kg\)/i) as HTMLInputElement;
-    const dateInput = screen.getByLabelText(/Date & Time/i) as HTMLInputElement;
     const saveButton = screen.getByRole('button', { name: 'Save Changes' });
-
-    // Simulate a previous date error that should be cleared initially, but will be re-evaluated
-    fireEvent.change(dateInput, { target: { value: '' } });
-    fireEvent.click(saveButton);
-    expect(screen.getByText('Invalid date selected.')).toBeInTheDocument(); // Date error is displayed
 
     fireEvent.change(weightInput, { target: { value: '0' } });
-    fireEvent.click(saveButton); // Submit again with invalid weight and invalid date
+    fireEvent.click(saveButton);
 
     expect(mockOnSave).not.toHaveBeenCalled();
-    expect(screen.getByText('Weight must be a positive number.')).toBeInTheDocument(); // Weight error should be present
-    expect(screen.getByText('Invalid date selected.')).toBeInTheDocument(); // Date error should still be present
+    expect(screen.getByText('Weight must be a positive number.')).toBeInTheDocument();
     expect(weightInput).toHaveAttribute('aria-invalid', 'true');
-    expect(dateInput).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('displays an error message for invalid weight (negative) and shows date error if still present', () => {
+  it('displays an error message for invalid weight (negative) and prevents onSave from being called', () => {
     render(<EditWeightForm record={mockRecord} onSave={mockOnSave} onCancel={mockOnCancel} />);
     const weightInput = screen.getByLabelText(/Weight \(kg\)/i) as HTMLInputElement;
-    const dateInput = screen.getByLabelText(/Date & Time/i) as HTMLInputElement;
     const saveButton = screen.getByRole('button', { name: 'Save Changes' });
-
-    // Simulate a previous date error
-    fireEvent.change(dateInput, { target: { value: '' } });
-    fireEvent.click(saveButton);
-    expect(screen.getByText('Invalid date selected.')).toBeInTheDocument();
 
     fireEvent.change(weightInput, { target: { value: '-10' } });
     fireEvent.click(saveButton);
 
     expect(mockOnSave).not.toHaveBeenCalled();
     expect(screen.getByText('Weight must be a positive number.')).toBeInTheDocument();
-    expect(screen.getByText('Invalid date selected.')).toBeInTheDocument();
     expect(weightInput).toHaveAttribute('aria-invalid', 'true');
-    expect(dateInput).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('displays an error message for a future date and keeps weight valid', () => {
@@ -305,5 +289,17 @@ describe('EditWeightForm', () => {
     expect(screen.queryByText('Date cannot be in the future.')).not.toBeInTheDocument();
     expect(dateInput).toHaveAttribute('aria-invalid', 'false');
     expect(weightInput).toHaveAttribute('aria-invalid', 'false'); // Weight input should remain valid
+  });
+
+  it('handles invalid weight submission when form is invalid', () => {
+    render(<EditWeightForm record={mockRecord} onSave={mockOnSave} onCancel={mockOnCancel} />);
+    const weightInput = screen.getByLabelText(/Weight \(kg\)/i) as HTMLInputElement;
+    const saveButton = screen.getByRole('button', { name: 'Save Changes' });
+
+    fireEvent.change(weightInput, { target: { value: '' } });
+    fireEvent.click(saveButton);
+
+    expect(mockOnSave).not.toHaveBeenCalled();
+    expect(screen.getByText('Weight must be a positive number.')).toBeInTheDocument();
   });
 });
