@@ -78,6 +78,19 @@ describe('refreshWeightStatistics', () => {
     });
   });
 
+  it('should handle average calculation with zero records correctly (returning null average)', () => {
+    mockWeightRepository.getLatestWeightRecord.mockReturnValue(null);
+    mockWeightRepository.getHighestWeightRecord.mockReturnValue(null);
+    mockWeightRepository.getLowestWeightRecord.mockReturnValue(null);
+    mockWeightRepository.getOldestWeightRecord.mockReturnValue(null);
+    mockWeightRepository.getAverageWeight.mockReturnValue(null);
+
+    const result = refreshWeightStatistics(mockWeightRepository);
+
+    expect(mockWeightRepository.getAverageWeight).toHaveBeenCalledTimes(1);
+    expect(result.average).toBeNull();
+  });
+
   it('should correctly combine a mix of existing and null records', () => {
     const mockLatest: WeightRecord = { id: 'l1', date: '2023-10-30T10:00:00.000Z', weight: 80 };
     const mockLowest: WeightRecord = { id: 'lo1', date: '2023-08-15T10:00:00.000Z', weight: 70 };
