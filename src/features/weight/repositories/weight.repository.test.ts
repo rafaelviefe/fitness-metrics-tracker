@@ -131,6 +131,20 @@ describe('WeightRepository', () => {
       expect(weightRepository.getWeightRecords()).toEqual([updatedRecord]);
     });
 
+  it('should handle partial updates correctly', () => {
+    const record1 = weightRepository.addWeightRecord(70, '2023-01-01T10:00:00.000Z');
+    // Pass only id and weight, omitting date
+    const partialUpdate = { id: record1!.id, weight: 72.5 } as WeightRecord;
+    const result = weightRepository.updateWeightRecord(partialUpdate);
+
+    expect(result).toEqual({
+      id: record1!.id,
+      date: '2023-01-01T10:00:00.000Z',
+      weight: 72.5,
+    });
+    expect(weightRepository.getWeightRecords()).toEqual([result]);
+  });
+
   it('should return null and not update the record if storageService.setItem fails during update', () => {
     const record1 = weightRepository.addWeightRecord(70, '2023-01-01T10:00:00.000Z');
     const updatedRecord = { ...record1!, weight: 80 };
