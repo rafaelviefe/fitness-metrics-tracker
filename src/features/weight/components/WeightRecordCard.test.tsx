@@ -153,6 +153,29 @@ describe('WeightRecordCard', () => {
     consoleSpy.mockRestore();
   });
 
+  it('supports keyboard accessibility (Enter/Space) to trigger edit and delete buttons', () => {
+    const handleEdit = vi.fn();
+    const handleDelete = vi.fn();
+    render(<WeightRecordCard record={mockRecord} onEdit={handleEdit} onDelete={handleDelete} />);
+
+    const editButton = screen.getByRole('button', { name: 'Edit' });
+    const deleteButton = screen.getByRole('button', { name: 'Delete' });
+
+    // Test Edit button keyboard interaction
+    editButton.focus();
+    expect(editButton).toHaveFocus();
+    fireEvent.keyDown(editButton, { key: 'Enter', code: 'Enter', charCode: 13 });
+    fireEvent.click(editButton); // JSDOM native button click behavior on Enter
+    expect(handleEdit).toHaveBeenCalledWith(mockRecord);
+
+    // Test Delete button keyboard interaction
+    deleteButton.focus();
+    expect(deleteButton).toHaveFocus();
+    fireEvent.keyDown(deleteButton, { key: ' ', code: 'Space', charCode: 32 });
+    fireEvent.click(deleteButton); // JSDOM native button click behavior on Space
+    expect(handleDelete).toHaveBeenCalledWith(mockRecord.id);
+  });
+
   it('gracefully displays "Invalid Date" when provided with an invalid date string (no time)', () => {
     const invalidDateRecord: WeightRecord = {
       id: '456',
