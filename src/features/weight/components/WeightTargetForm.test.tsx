@@ -156,6 +156,27 @@ describe('WeightTargetForm', () => {
     expect(screen.queryByText('Target weight must be a positive number.')).not.toBeInTheDocument();
   });
 
+  // Test case 8b: Submits extreme large number input successfully
+  it('submits extreme large number input successfully', () => {
+    const extremeWeight = '999999.9';
+    render(
+      <WeightTargetForm
+        initialTargetWeight={null}
+        onSave={mockOnSave}
+        onCancel={mockOnCancel}
+      />
+    );
+    const weightInput = screen.getByLabelText(/Target Weight \(kg\)/i) as HTMLInputElement;
+    const saveButton = screen.getByRole('button', { name: 'Save Target' });
+
+    fireEvent.change(weightInput, { target: { value: extremeWeight } });
+    fireEvent.click(saveButton);
+
+    expect(mockOnSave).toHaveBeenCalledTimes(1);
+    expect(mockOnSave).toHaveBeenCalledWith(parseFloat(extremeWeight));
+    expect(screen.queryByText('Target weight must be a positive number.')).not.toBeInTheDocument();
+  });
+
   // Test case 9: Submits valid weight in lbs (converted to kg)
   it('submits valid weight in lbs and converts to kg before calling onSave', () => {
     const newWeightLbs = '160.0';
