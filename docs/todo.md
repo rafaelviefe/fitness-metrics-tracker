@@ -1,6 +1,6 @@
 # Project Roadmap
 
-[ ] ID: 017: Create unit tests for exportWeightData utility function to verify JSON formatting and structure.
+[x] ID: 017: Create unit tests for exportWeightData utility function to verify JSON formatting and structure.
 [ ] ID: 018: Implement exportWeightData utility function to format all weight records into a downloadable JSON string.
 [ ] ID: 019: Create unit tests for importWeightData utility function to validate imported JSON schema and handle malformed structures.
 [ ] ID: 020: Implement importWeightData utility function to parse and validate incoming weight records against the WeightRecord schema.
